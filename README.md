@@ -1,4 +1,4 @@
-# Lima Basics — Plataforma E-Commerce (Spring Boot + MySQL)
+# Lima Basics — Plataforma E-Commerce (Java + Spring Boot + MySQL)
 
 Aplicación web de comercio electrónico desarrollada en **Java** con **Spring Boot**, **Thymeleaf**, **Tailwind CSS** y **MySQL**. Permite gestionar y visualizar un catálogo de prendas básicas, administrar un carrito de compras, procesar pedidos, gestionar usuarios y controlar productos mediante un panel administrativo (`/admin/dashboard`).
 
