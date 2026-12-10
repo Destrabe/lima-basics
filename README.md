@@ -1,17 +1,14 @@
 # Lima Basics — Plataforma E-Commerce (Java + Spring Boot + MySQL)
 
-Aplicación web de comercio electrónico desarrollada en **Java** con **Spring Boot**, **Thymeleaf**, **Tailwind CSS** y **MySQL** bajo una arquitectura **multicapas** (`api`, `config`, `controllers`, `dto`, `entities`, `repositories`, `services`). Permite gestionar y visualizar un catálogo de prendas básicas, administrar un carrito de compras, procesar pedidos, gestionar usuarios, controlar productos mediante un panel administrativo (`/admin/dashboard`) y consumir servicios REST con validaciones y autenticación mediante cookie `HttpOnly`.
-
----
+Aplicación web de comercio electrónico desarrollada en **Java** con **Spring Boot**, **Thymeleaf**, **Tailwind CSS** y **MySQL** bajo una arquitectura **multicapas** (`api`, `config`, `controllers`, `dto`, `entities`, `repositories`, `services`). Permite gestionar y visualizar un catálogo de prendas básicas, administrar un carrito de compras, procesar pedidos, gestionar usuarios, controlar productos mediante un panel administrativo (`/admin/dashboard`) y consumir servicios REST con validaciones y autenticación mediante cookie `HttpOnly` sobre **HTTPS**.
 
 ## Tecnologías utilizadas
 
 - **Backend:** Java 17+ / Spring Boot 3.4.5 (Spring Web, Spring Data JPA, Validation)
 - **Frontend:** Thymeleaf, HTML5, Tailwind CSS
 - **Base de datos:** MySQL 8.0+
+- **Seguridad y transporte:** HTTPS/TLS (`PKCS12` local en `localhost.p12`) y cookies `HttpOnly`
 - **Gestor de dependencias:** Maven
-
----
 
 ## Requisitos previos (Antes de empezar)
 
@@ -22,9 +19,7 @@ Para ejecutar este proyecto en una computadora desde cero, necesitas tener insta
 2. **Servidor MySQL** (puede ser mediante **WAMP**, **XAMPP**, **Laragon** o **MySQL Workbench/Server**).
 3. **Git** para clonar el repositorio.
 4. _(Opcional)_ **Apache Maven** instalado globalmente, aunque el proyecto incluye el _Maven Wrapper_ (`mvnw`) para ejecutarlo sin necesidad de instalar Maven por separado.
-5. _(Opcional)_ **Postman** o **cURL** para probar los endpoints de la API REST.
-
----
+5. _(Opcional)_ **Postman** o **cURL** para probar los endpoints de la API REST (desactivando la verificación SSL para certificados locales).
 
 ## Guía paso a paso para ejecutar el proyecto desde cero
 
@@ -37,8 +32,6 @@ git clone https://github.com/Destrabe/lima-basics.git
 cd lima-basics
 ```
 
----
-
 ### Paso 2: Encender el servidor MySQL y preparar la base de datos
 
 1. Inicia los servicios de **MySQL** en tu gestor local (por ejemplo, abre **WAMP**, **XAMPP** o **Laragon** y asegúrate de que el servicio MySQL esté activo/en verde).
@@ -48,11 +41,9 @@ cd lima-basics
 
 > **Nota:** No necesitas insertar registros manualmente. Al iniciar la aplicación por primera vez, `DataInitializer` cargará automáticamente el usuario administrador y el catálogo base.
 
----
+### Paso 3: Configurar las credenciales de conexión y SSL (HTTPS)
 
-### Paso 3: Configurar las credenciales de conexión
-
-Abre el archivo `src/main/resources/application.properties` y verifica que los datos de conexión coincidan con tu entorno local de MySQL:
+Abre el archivo `src/main/resources/application.properties` y verifica que los datos de conexión coincidan con tu entorno local de MySQL y el certificado incluido (`localhost.p12`):
 
 ```properties
 spring.application.name=limabasics
@@ -65,12 +56,18 @@ spring.datasource.password=
 # Configuración de JPA / Hibernate
 spring.jpa.hibernate.ddl-auto=update
 spring.jpa.show-sql=true
+
+# Configuración de servidor y HTTPS (SSL/TLS)
+server.port=8080
+server.ssl.enabled=true
+server.ssl.key-store=classpath:localhost.p12
+server.ssl.key-store-password=changeit
+server.ssl.key-store-type=PKCS12
 ```
 
 - Si tu usuario de MySQL tiene contraseña (en XAMPP/WAMP suele ser vacía `""`, mientras que en instalaciones independientes suele ser `root`), escríbela en `spring.datasource.password=tu_contraseña`.
 - Si usas un puerto distinto al `3306`, cámbialo en la URL.
-
----
+- El archivo `src/main/resources/localhost.p12` ya viene incluido en el proyecto para levantar HTTPS directamente sin necesidad de instalar herramientas adicionales.
 
 ### Paso 4: Compilar y ejecutar la aplicación
 
@@ -93,17 +90,15 @@ _(También puedes abrir el proyecto en **Visual Studio Code**, **IntelliJ IDEA**
 Espera unos segundos hasta que en la consola aparezca un mensaje similar a:
 `Started LimaBasicsApplication in X.XXX seconds`
 
----
-
 ### Paso 5: Abrir la aplicación en el navegador
 
-Con la aplicación corriendo, abre tu navegador web e ingresa a:
+Con la aplicación corriendo, abre tu navegador web e ingresa usando **`https://`** (indispensable al tener SSL activo):
 
-- **Tienda principal (Inicio):** [http://localhost:8080](http://localhost:8080)
-- **Catálogo de productos:** [http://localhost:8080/catalog](http://localhost:8080/catalog)
-- **Panel de administración:** [http://localhost:8080/admin/dashboard](http://localhost:8080/admin/dashboard)
+- **Tienda principal (Inicio):** https://localhost:8080
+- **Catálogo de productos:** https://localhost:8080/catalog
+- **Panel de administración:** https://localhost:8080/admin/dashboard
 
----
+> **Nota sobre certificado local:** Si ejecutas el proyecto en una computadora distinta a donde se generó `localhost.p12`, el navegador puede mostrar una advertencia de seguridad por tratarse de un certificado local de desarrollo; solo haz clic en **Configuración avanzada → Continuar a localhost** para acceder.
 
 ## Credenciales de acceso (Datos iniciales)
 
@@ -112,9 +107,9 @@ Al arrancar el proyecto por primera vez, la base de datos se inicializa automát
 - **Correo / Usuario:** `admin@limabasics.pe`
 - **Contraseña:** `admin123`
 
----
-
 ## Endpoints REST principales (Postman / cURL)
+
+\_(Recuerda usar `https://localhost:8080` y desactivar **SSL certificate verification** en Postman o usar `curl -k` si pruebas desde otra máquina).\*
 
 - **Login con cookie `HttpOnly`:** `POST /api/login?email=admin@limabasics.pe&password=admin123`
 - **Perfil de usuario (DTO):** `GET /api/perfil/{id}`
@@ -127,8 +122,6 @@ Al arrancar el proyecto por primera vez, la base de datos se inicializa automát
 - **Consultas JPA y SQL Nativo:**
   - `GET /api/productos/categoria/jpa/{categoria}` — Select con Spring Data JPA
   - `GET /api/productos/categoria/nativo/{categoria}` — Select con consulta SQL nativa
-
----
 
 ## Estructura principal del proyecto
 
@@ -144,19 +137,19 @@ Al arrancar el proyecto por primera vez, la base de datos se inicializa automát
 │   │   │   ├── repositories/   # Interfaces de acceso a datos con Spring Data JPA
 │   │   │   └── services/       # Interfaces e implementaciones de lógica de negocio
 │   │   └── resources/
-│   │       ├── static/         # Imágenes y recursos estáticos (sprite.svg)
+│   │       ├── static/         # Favicon, imágenes y recursos estáticos (img/sprite.svg)
 │   │       ├── templates/      # Vistas HTML con Thymeleaf y fragmentos
 │   │       ├── application.properties
+│   │       ├── localhost.p12   # Certificado SSL/TLS local (PKCS12)
 │   │       └── schema.sql      # Script SQL de creación de tablas
 ├── pom.xml                     # Dependencias y configuración de Maven
 └── README.md
 ```
 
----
-
 ## Solución de problemas comunes
 
+- **Error `Bad Request - This combination of host and port requires TLS`:** Estás ingresando con `http://localhost:8080` en lugar de `https://localhost:8080`. Agrega la `s` en `https://`.
 - **Error `Communications link failure` al iniciar:** El servicio de MySQL está apagado o el puerto `3306` no coincide. Verifica que WAMP/XAMPP/Laragon tenga MySQL iniciado.
 - **Error `Public Key Retrieval is not allowed`:** Asegúrate de mantener `allowPublicKeyRetrieval=true&useSSL=false` en `spring.datasource.url`.
 - **Error `Unknown database 'limabasics_db'`:** Verifica que `createDatabaseIfNotExist=true` esté en `application.properties` o ejecuta `src/main/resources/schema.sql` manualmente en MySQL.
-- **Puerto `8080` ocupado:** Si otro programa usa el puerto `8080`, agrega `server.port=8081` en `application.properties` y entra a `http://localhost:8081`.
+- **Puerto `8080` ocupado:** Si otro programa usa el puerto `8080`, cambia `server.port=8081` en `application.properties` y entra a `https://localhost:8081`.
