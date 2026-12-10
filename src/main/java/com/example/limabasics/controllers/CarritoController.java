@@ -267,6 +267,34 @@ public class CarritoController {
         return response;
     }
 
+    @PostMapping("/cart/actualizar")
+    public String actualizarCantidad(
+            @RequestParam Long productoId,
+            @RequestParam(required = false, defaultValue = "bg-black") String color,
+            @RequestParam(required = false, defaultValue = "M") String talla,
+            @RequestParam Integer cantidad,
+            HttpSession session) {
+
+        Long usuarioId = (Long) session.getAttribute("usuarioId");
+        if (usuarioId != null) {
+            String colorLimpio = (color != null && !color.isEmpty()) ? color : "bg-black";
+            String tallaLimpia = (talla != null && !talla.isEmpty()) ? talla : "M";
+
+            carritoItemRepository
+                    .findByUsuario_IdAndProducto_IdAndColorAndTalla(usuarioId, productoId, colorLimpio, tallaLimpia)
+                    .ifPresent(item -> {
+                        if (cantidad == null || cantidad <= 0) {
+                            carritoItemRepository.delete(item);
+                        } else {
+                            item.setCantidad(cantidad);
+                            carritoItemRepository.save(item);
+                        }
+                    });
+            sincronizarContadoresSesion(session);
+        }
+        return "redirect:/cart";
+    }
+
     @PostMapping("/cart/eliminar")
     public String eliminarProducto(
             @RequestParam Long productoId,

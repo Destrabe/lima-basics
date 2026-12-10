@@ -52,6 +52,7 @@ public class ApiAuthController {
 
         ResponseCookie cookie = ResponseCookie.from("AUTH_TOKEN", "user-" + usuario.getId())
                 .httpOnly(true)
+                .secure(true)
                 .path("/")
                 .maxAge(3600)
                 .sameSite("Lax")
