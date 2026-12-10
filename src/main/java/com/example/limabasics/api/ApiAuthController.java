@@ -4,6 +4,8 @@ import com.example.limabasics.dto.UsuarioDTO;
 import com.example.limabasics.entities.Usuario;
 import com.example.limabasics.services.UsuarioService;
 import jakarta.servlet.http.HttpSession;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.ResponseCookie;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -22,7 +24,7 @@ public class ApiAuthController {
     }
 
     @PostMapping("/login")
-    public ResponseEntity<Map<String, Object>> loginApi(
+    public ResponseEntity<?> loginApi(
             @RequestParam("email") String email,
             @RequestParam("password") String password,
             HttpSession session) {
@@ -48,12 +50,21 @@ public class ApiAuthController {
         session.setAttribute("usuarioEmail", usuario.getEmail());
         session.setAttribute("usuarioRol", usuario.getRol());
 
+        ResponseCookie cookie = ResponseCookie.from("AUTH_TOKEN", "user-" + usuario.getId())
+                .httpOnly(true)
+                .path("/")
+                .maxAge(3600)
+                .sameSite("Lax")
+                .build();
+
         response.put("success", true);
         response.put("message", "¡Inicio de sesión exitoso!");
         response.put("nombre", usuario.getNombre());
         response.put("rol", usuario.getRol());
 
-        return ResponseEntity.ok(response);
+        return ResponseEntity.ok()
+                .header(HttpHeaders.SET_COOKIE, cookie.toString())
+                .body(response);
     }
 
     @GetMapping("/perfil/{id}")

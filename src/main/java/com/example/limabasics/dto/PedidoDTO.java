@@ -1,5 +1,11 @@
 package com.example.limabasics.dto;
 
+import jakarta.validation.constraints.Email;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Positive;
+import jakarta.validation.constraints.Size;
+
 import java.time.LocalDateTime;
 import java.util.List;
 
@@ -9,14 +15,28 @@ public class PedidoDTO {
     private Long usuarioId;
     private String nombreUsuario;
     private String correoUsuario;
+
+    @NotNull(message = "El total es obligatorio")
+    @Positive(message = "El total debe ser un número positivo mayor a cero")
     private Double total;
+
     private String estado;
     private LocalDateTime fechaCreacion;
     private String tipoDocumento;
     private String numeroDocumento;
+
+    @NotBlank(message = "Los nombres son obligatorios")
+    @Size(min = 2, max = 100, message = "Los nombres deben tener entre 2 y 100 caracteres")
     private String nombres;
+
+    @NotBlank(message = "Los apellidos son obligatorios")
+    @Size(min = 2, max = 100, message = "Los apellidos deben tener entre 2 y 100 caracteres")
     private String apellidos;
+
+    @NotBlank(message = "El correo es obligatorio")
+    @Email(message = "El correo debe tener un formato válido")
     private String correo;
+
     private String celular;
     private String direccion;
     private String distrito;

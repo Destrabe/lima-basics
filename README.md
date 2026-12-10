@@ -1,6 +1,6 @@
 # Lima Basics — Plataforma E-Commerce (Java + Spring Boot + MySQL)
 
-Aplicación web de comercio electrónico desarrollada en **Java** con **Spring Boot**, **Thymeleaf**, **Tailwind CSS** y **MySQL**. Permite gestionar y visualizar un catálogo de prendas básicas, administrar un carrito de compras, procesar pedidos, gestionar usuarios y controlar productos mediante un panel administrativo (`/admin/dashboard`).
+Aplicación web de comercio electrónico desarrollada en **Java** con **Spring Boot**, **Thymeleaf**, **Tailwind CSS** y **MySQL** bajo una arquitectura **multicapas** (`api`, `config`, `controllers`, `dto`, `entities`, `repositories`, `services`). Permite gestionar y visualizar un catálogo de prendas básicas, administrar un carrito de compras, procesar pedidos, gestionar usuarios, controlar productos mediante un panel administrativo (`/admin/dashboard`) y consumir servicios REST con validaciones y autenticación mediante cookie `HttpOnly`.
 
 ---
 
@@ -22,6 +22,7 @@ Para ejecutar este proyecto en una computadora desde cero, necesitas tener insta
 2. **Servidor MySQL** (puede ser mediante **WAMP**, **XAMPP**, **Laragon** o **MySQL Workbench/Server**).
 3. **Git** para clonar el repositorio.
 4. _(Opcional)_ **Apache Maven** instalado globalmente, aunque el proyecto incluye el _Maven Wrapper_ (`mvnw`) para ejecutarlo sin necesidad de instalar Maven por separado.
+5. _(Opcional)_ **Postman** o **cURL** para probar los endpoints de la API REST.
 
 ---
 
@@ -38,17 +39,14 @@ cd lima-basics
 
 ---
 
-### Paso 2: Encender el servidor MySQL y crear la base de datos
+### Paso 2: Encender el servidor MySQL y preparar la base de datos
 
-1. Inicia los servicios de **MySQL** en tu gestor local (por ejemplo, abre **WAMP** o **XAMPP** y asegúrate de que el servicio MySQL esté activo/en verde).
-2. Abre **phpMyAdmin**, **MySQL Workbench** o la consola de MySQL.
-3. Crea una nueva base de datos vacía llamada `limabasics` con cotejamiento `utf8mb4_general_ci`:
+1. Inicia los servicios de **MySQL** en tu gestor local (por ejemplo, abre **WAMP**, **XAMPP** o **Laragon** y asegúrate de que el servicio MySQL esté activo/en verde).
+2. Tienes dos opciones para la base de datos `limabasics_db`:
+   - **Automática (recomendada):** Al mantener `createDatabaseIfNotExist=true` en `application.properties`, MySQL creará la base de datos `limabasics_db` automáticamente al arrancar la aplicación y Hibernate generará las tablas (`hibernate.ddl-auto=update`).
+   - **Manual con script SQL:** Si prefieres crear la base de datos y las tablas manualmente desde **phpMyAdmin** o **MySQL Workbench**, ejecuta el script incluido en `src/main/resources/schema.sql`.
 
-```sql
-CREATE DATABASE limabasics CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;
-```
-
-> **Nota:** No necesitas crear las tablas ni insertar registros manualmente. Al iniciar la aplicación por primera vez, Spring Boot creará automáticamente toda la estructura de tablas (`hibernate.ddl-auto=update`) y cargará los datos iniciales por defecto (usuario administrador y catálogo base).
+> **Nota:** No necesitas insertar registros manualmente. Al iniciar la aplicación por primera vez, `DataInitializer` cargará automáticamente el usuario administrador y el catálogo base.
 
 ---
 
@@ -60,17 +58,16 @@ Abre el archivo `src/main/resources/application.properties` y verifica que los d
 spring.application.name=limabasics
 
 # Configuración de la base de datos MySQL
-spring.datasource.url=jdbc:mysql://localhost:3306/limabasics?useSSL=false&serverTimezone=UTC&allowPublicKeyRetrieval=true
+spring.datasource.url=jdbc:mysql://localhost:3306/limabasics_db?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
 spring.datasource.username=root
 spring.datasource.password=
 
 # Configuración de JPA / Hibernate
 spring.jpa.hibernate.ddl-auto=update
 spring.jpa.show-sql=true
-spring.jpa.properties.hibernate.dialect=org.hibernate.dialect.MySQLDialect
 ```
 
-- Si tu usuario de MySQL tiene contraseña (por ejemplo, en XAMPP/WAMP suele ser vacía `""`, mientras que en instalaciones independientes suele ser `root`), escríbela en `spring.datasource.password=tu_contraseña`.
+- Si tu usuario de MySQL tiene contraseña (en XAMPP/WAMP suele ser vacía `""`, mientras que en instalaciones independientes suele ser `root`), escríbela en `spring.datasource.password=tu_contraseña`.
 - Si usas un puerto distinto al `3306`, cámbialo en la URL.
 
 ---
@@ -91,10 +88,10 @@ Desde la raíz del proyecto (donde está el archivo `pom.xml`), ejecuta el sigui
 ./mvnw spring-boot:run
 ```
 
-_(También puedes abrir el proyecto en **IntelliJ IDEA**, **Eclipse** o **Visual Studio Code** con la extensión Extension Pack for Java y ejecutar la clase principal `LimabasicsApplication.java`)._
+_(También puedes abrir el proyecto en **Visual Studio Code**, **IntelliJ IDEA** o **Eclipse** y ejecutar la clase principal `LimaBasicsApplication.java`)._
 
 Espera unos segundos hasta que en la consola aparezca un mensaje similar a:
-`Started LimabasicsApplication in X.XXX seconds`
+`Started LimaBasicsApplication in X.XXX seconds`
 
 ---
 
@@ -112,8 +109,26 @@ Con la aplicación corriendo, abre tu navegador web e ingresa a:
 
 Al arrancar el proyecto por primera vez, la base de datos se inicializa automáticamente con una cuenta de administrador para que puedas probar la gestión del sistema de inmediato:
 
-- **Correo / Usuario:** `admin@limabasics.com`
+- **Correo / Usuario:** `admin@limabasics.pe`
 - **Contraseña:** `admin123`
+
+---
+
+## Endpoints REST principales (Postman / cURL)
+
+- **Login con cookie `HttpOnly`:** `POST /api/login?email=admin@limabasics.pe&password=admin123`
+- **Perfil de usuario (DTO):** `GET /api/perfil/{id}`
+- **CRUD de productos:**
+  - `GET /api/productos` — Listar todos los productos
+  - `GET /api/productos/{id}` — Obtener producto por ID (con validación `@Positive`)
+  - `POST /api/productos` — Crear producto (con validación `@Valid` sobre `ProductoDTO`)
+  - `PUT /api/productos/{id}` — Actualizar producto
+  - `DELETE /api/productos/{id}` — Eliminar producto
+- **Consultas JPA y SQL Nativo:**
+  - `GET /api/productos/categoria/jpa/{categoria}` — Select con Spring Data JPA
+  - `GET /api/productos/categoria/nativo/{categoria}` — Select con consulta SQL nativa
+
+---
 
 ## Estructura principal del proyecto
 
@@ -121,15 +136,18 @@ Al arrancar el proyecto por primera vez, la base de datos se inicializa automát
 ├── src/
 │   ├── main/
 │   │   ├── java/com/example/limabasics/
-│   │   │   ├── controllers/    # Controladores web y endpoints REST
+│   │   │   ├── api/            # Controladores REST (CRUD, Login HttpOnly, Consultas)
+│   │   │   ├── config/         # Configuración CORS y manejo global de excepciones
+│   │   │   ├── controllers/    # Controladores web MVC (Thymeleaf)
 │   │   │   ├── dto/            # Objetos de transferencia y validación de datos
-│   │   │   ├── models/         # Entidades JPA (Producto, Usuario, Pedido, etc.)
+│   │   │   ├── entities/       # Entidades JPA (Producto, Usuario, Pedido, etc.)
 │   │   │   ├── repositories/   # Interfaces de acceso a datos con Spring Data JPA
-│   │   │   └── services/       # Lógica de negocio
+│   │   │   └── services/       # Interfaces e implementaciones de lógica de negocio
 │   │   └── resources/
-│   │       ├── static/         # CSS, imágenes y recursos estáticos
+│   │       ├── static/         # Imágenes y recursos estáticos (sprite.svg)
 │   │       ├── templates/      # Vistas HTML con Thymeleaf y fragmentos
-│   │       └── application.properties
+│   │       ├── application.properties
+│   │       └── schema.sql      # Script SQL de creación de tablas
 ├── pom.xml                     # Dependencias y configuración de Maven
 └── README.md
 ```
@@ -138,6 +156,7 @@ Al arrancar el proyecto por primera vez, la base de datos se inicializa automát
 
 ## Solución de problemas comunes
 
-- **Error `Communications link failure` al iniciar:** El servicio de MySQL está apagado o el puerto `3306` no coincide. Verifica que WAMP/XAMPP tenga MySQL iniciado.
-- **Error `Unknown database 'limabasics'`:** Asegúrate de haber ejecutado el comando `CREATE DATABASE limabasics;` antes de arrancar Spring Boot.
+- **Error `Communications link failure` al iniciar:** El servicio de MySQL está apagado o el puerto `3306` no coincide. Verifica que WAMP/XAMPP/Laragon tenga MySQL iniciado.
+- **Error `Public Key Retrieval is not allowed`:** Asegúrate de mantener `allowPublicKeyRetrieval=true&useSSL=false` en `spring.datasource.url`.
+- **Error `Unknown database 'limabasics_db'`:** Verifica que `createDatabaseIfNotExist=true` esté en `application.properties` o ejecuta `src/main/resources/schema.sql` manualmente en MySQL.
 - **Puerto `8080` ocupado:** Si otro programa usa el puerto `8080`, agrega `server.port=8081` en `application.properties` y entra a `http://localhost:8081`.
