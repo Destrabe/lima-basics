@@ -7,6 +7,7 @@ import jakarta.servlet.http.HttpSession;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseCookie;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.HashMap;
@@ -18,9 +19,11 @@ import java.util.Optional;
 public class ApiAuthController {
 
     private final UsuarioService usuarioService;
+    private final PasswordEncoder passwordEncoder;
 
-    public ApiAuthController(UsuarioService usuarioService) {
+    public ApiAuthController(UsuarioService usuarioService, PasswordEncoder passwordEncoder) {
         this.usuarioService = usuarioService;
+        this.passwordEncoder = passwordEncoder;
     }
 
     @PostMapping("/login")
@@ -39,7 +42,12 @@ public class ApiAuthController {
         }
 
         Usuario usuario = usuarioOpt.get();
-        if (!usuario.getPassword().equals(password)) {
+        String almacenado = usuario.getPassword();
+        boolean passwordValida = almacenado != null && (almacenado.startsWith("$2")
+                ? passwordEncoder.matches(password, almacenado)
+                : almacenado.equals(password));
+
+        if (!passwordValida) {
             response.put("success", false);
             response.put("message", "La contraseña ingresada es incorrecta.");
             return ResponseEntity.status(401).body(response);

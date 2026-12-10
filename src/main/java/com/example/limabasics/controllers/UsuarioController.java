@@ -2,8 +2,12 @@ package com.example.limabasics.controllers;
 
 import com.example.limabasics.entities.Usuario;
 import com.example.limabasics.services.UsuarioService;
+import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.ResponseCookie;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -18,15 +22,20 @@ public class UsuarioController {
 
     private final UsuarioService usuarioService;
     private final CarritoController carritoController;
+    private final PasswordEncoder passwordEncoder;
 
-    public UsuarioController(UsuarioService usuarioService, CarritoController carritoController) {
+    public UsuarioController(
+            UsuarioService usuarioService,
+            CarritoController carritoController,
+            PasswordEncoder passwordEncoder) {
         this.usuarioService = usuarioService;
         this.carritoController = carritoController;
+        this.passwordEncoder = passwordEncoder;
     }
 
     @PostMapping("/login-ajax")
     @ResponseBody
-    public ResponseEntity<Map<String, Object>> procesarLoginAjax(
+    public ResponseEntity<?> procesarLoginAjax(
             @RequestParam("email") String email,
             @RequestParam("password") String password,
             HttpSession session) {
@@ -41,7 +50,12 @@ public class UsuarioController {
         }
 
         Usuario usuario = usuarioOpt.get();
-        if (!usuario.getPassword().equals(password)) {
+        String almacenado = usuario.getPassword();
+        boolean passwordValida = almacenado != null && (almacenado.startsWith("$2")
+                ? passwordEncoder.matches(password, almacenado)
+                : almacenado.equals(password));
+
+        if (!passwordValida) {
             response.put("success", false);
             response.put("message", "La contraseña ingresada es incorrecta. Verifica e inténtalo nuevamente.");
             return ResponseEntity.ok(response);
@@ -60,7 +74,7 @@ public class UsuarioController {
 
     @PostMapping("/registro-ajax")
     @ResponseBody
-    public ResponseEntity<Map<String, Object>> procesarRegistroAjax(
+    public ResponseEntity<?> procesarRegistroAjax(
             @RequestParam("nombre") String nombre,
             @RequestParam("email") String email,
             @RequestParam("password") String password,
@@ -87,8 +101,16 @@ public class UsuarioController {
     }
 
     @PostMapping("/logout")
-    public String cerrarSesion(HttpSession session) {
+    public String cerrarSesion(HttpSession session, HttpServletResponse response) {
         session.invalidate();
+        ResponseCookie cookieLimpiada = ResponseCookie.from("AUTH_TOKEN", "")
+                .httpOnly(true)
+                .secure(true)
+                .path("/")
+                .maxAge(0)
+                .sameSite("Lax")
+                .build();
+        response.addHeader(HttpHeaders.SET_COOKIE, cookieLimpiada.toString());
         return "redirect:/";
     }
 }

@@ -1,10 +1,7 @@
-CREATE DATABASE IF NOT EXISTS limabasics_db CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;
-USE limabasics_db;
-
 CREATE TABLE IF NOT EXISTS usuarios (
     id BIGINT AUTO_INCREMENT PRIMARY KEY,
     nombre VARCHAR(255),
-    email VARCHAR(255),
+    email VARCHAR(255) UNIQUE,
     password VARCHAR(255),
     rol VARCHAR(50)
 );
@@ -28,8 +25,8 @@ CREATE TABLE IF NOT EXISTS carrito_items (
     cantidad INT,
     color VARCHAR(100),
     talla VARCHAR(20),
-    FOREIGN KEY (usuario_id) REFERENCES usuarios(id),
-    FOREIGN KEY (producto_id) REFERENCES productos(id)
+    CONSTRAINT fk_carrito_usuario FOREIGN KEY (usuario_id) REFERENCES usuarios(id),
+    CONSTRAINT fk_carrito_producto FOREIGN KEY (producto_id) REFERENCES productos(id)
 );
 
 CREATE TABLE IF NOT EXISTS pedidos (
@@ -49,7 +46,7 @@ CREATE TABLE IF NOT EXISTS pedidos (
     referencia VARCHAR(255),
     metodo_envio VARCHAR(100),
     costo_envio DOUBLE,
-    FOREIGN KEY (usuario_id) REFERENCES usuarios(id)
+    CONSTRAINT fk_pedido_usuario FOREIGN KEY (usuario_id) REFERENCES usuarios(id)
 );
 
 CREATE TABLE IF NOT EXISTS detalles_pedido (
@@ -60,6 +57,6 @@ CREATE TABLE IF NOT EXISTS detalles_pedido (
     color VARCHAR(100),
     talla VARCHAR(20),
     subtotal DOUBLE,
-    FOREIGN KEY (pedido_id) REFERENCES pedidos(id),
-    FOREIGN KEY (producto_id) REFERENCES productos(id)
+    CONSTRAINT fk_detalle_pedido FOREIGN KEY (pedido_id) REFERENCES pedidos(id),
+    CONSTRAINT fk_detalle_producto FOREIGN KEY (producto_id) REFERENCES productos(id)
 );

@@ -7,6 +7,7 @@ import com.example.limabasics.repositories.PedidoRepository;
 import com.example.limabasics.repositories.ProductoRepository;
 import com.example.limabasics.repositories.UsuarioRepository;
 import jakarta.servlet.http.HttpSession;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
@@ -20,13 +21,17 @@ public class AdminController {
     private final ProductoRepository productoRepository;
     private final UsuarioRepository usuarioRepository;
     private final PedidoRepository pedidoRepository;
+    private final PasswordEncoder passwordEncoder;
 
-    public AdminController(ProductoRepository productoRepository,
+    public AdminController(
+            ProductoRepository productoRepository,
             UsuarioRepository usuarioRepository,
-            PedidoRepository pedidoRepository) {
+            PedidoRepository pedidoRepository,
+            PasswordEncoder passwordEncoder) {
         this.productoRepository = productoRepository;
         this.usuarioRepository = usuarioRepository;
         this.pedidoRepository = pedidoRepository;
+        this.passwordEncoder = passwordEncoder;
     }
 
     private boolean esAdmin(HttpSession session) {
@@ -163,7 +168,7 @@ public class AdminController {
             u.setEmail(email);
             u.setRol(rol);
             if (password != null && !password.isBlank()) {
-                u.setPassword(password);
+                u.setPassword(passwordEncoder.encode(password));
             }
             usuarioRepository.save(u);
 
